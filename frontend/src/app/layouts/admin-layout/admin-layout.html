@@ -1,0 +1,52 @@
+﻿<div class="coque">
+  <aside class="sidebar" [class.ouvert]="menuOuvert()">
+    <div class="logo">
+      <span class="logo-icone"><app-icon nom="terrain" [taille]="22" /></span>
+      <div>
+        <strong>Terrains de Louga</strong>
+        <small>Gestion foncière communale</small>
+      </div>
+    </div>
+    <nav>
+      @for (l of liens; track l.chemin) {
+        <a [routerLink]="l.chemin" routerLinkActive="actif">
+          <app-icon [nom]="l.icone" />
+          <span>{{ l.libelle }}</span>
+        </a>
+      }
+    </nav>
+    <div class="pied-sidebar">
+      <button type="button" (click)="auth.deconnexion()">
+        <app-icon nom="deconnexion" />
+        <span>Déconnexion</span>
+      </button>
+    </div>
+  </aside>
+  @if (menuOuvert()) {
+    <div class="voile" (click)="menuOuvert.set(false)"></div>
+  }
+
+  <div class="contenu">
+    <header class="barre">
+      <button type="button" class="btn-icone burger" aria-label="Ouvrir le menu" (click)="menuOuvert.set(!menuOuvert())">
+        <app-icon nom="menu" [taille]="22" />
+      </button>
+      <h1>{{ titre() }}</h1>
+      <div class="profil">
+        @if (auth.utilisateur(); as u) {
+          <div class="identite">
+            <strong>{{ u.prenom }} {{ u.nom }}</strong>
+            <small>{{ u.nomRole ?? 'Aucun rôle attribué' }}</small>
+          </div>
+          <span class="avatar">{{ initiales() }}</span>
+        }
+        <button type="button" class="btn-icone" title="Se déconnecter" aria-label="Se déconnecter" (click)="auth.deconnexion()">
+          <app-icon nom="deconnexion" />
+        </button>
+      </div>
+    </header>
+    <main>
+      <router-outlet />
+    </main>
+  </div>
+</div>

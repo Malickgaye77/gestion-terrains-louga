@@ -1,0 +1,39 @@
+﻿.coque { display: flex; min-height: 100vh; }
+.sidebar { width: 252px; flex-shrink: 0; background: var(--nuit); color: #cbd5e1; display: flex; flex-direction: column;
+  position: fixed; inset: 0 auto 0 0; z-index: 50; transition: transform 0.2s ease; }
+.logo { display: flex; align-items: center; gap: 12px; padding: 22px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.logo-icone { width: 40px; height: 40px; border-radius: 11px; background: var(--primaire); color: #fff;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.logo strong { display: block; color: #fff; font-size: 15px; }
+.logo small { color: #94a3b8; font-size: 11px; }
+nav { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+nav a, .pied-sidebar button { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px;
+  color: #cbd5e1; font-weight: 500; transition: background 0.15s, color 0.15s; border: 0; background: transparent;
+  font: inherit; font-weight: 500; cursor: pointer; width: 100%; text-align: left; }
+nav a:hover, .pied-sidebar button:hover { background: rgba(255,255,255,0.07); color: #fff; }
+nav a.actif { background: var(--primaire); color: #fff; }
+.pied-sidebar { padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+
+.contenu { flex: 1; margin-left: 252px; min-width: 0; display: flex; flex-direction: column; }
+.barre { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 14px; background: #fff;
+  padding: 0 28px; height: 66px; border-bottom: 1px solid var(--gris); }
+.barre h1 { font-size: 20px; flex: 1; }
+.burger { display: none; }
+.profil { display: flex; align-items: center; gap: 12px; }
+.identite { text-align: right; line-height: 1.25; }
+.identite strong { display: block; color: var(--nuit); }
+.identite small { color: var(--gris-texte); }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--bleu-fond); color: var(--primaire);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; }
+main { padding: 26px 28px; flex: 1; }
+.voile { display: none; }
+
+@media (max-width: 992px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.ouvert { transform: none; box-shadow: 0 0 40px rgba(0,0,0,0.35); }
+  .voile { display: block; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 40; }
+  .contenu { margin-left: 0; }
+  .burger { display: inline-flex; }
+  .barre, main { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 600px) { .identite { display: none; } }

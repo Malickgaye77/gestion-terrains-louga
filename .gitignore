@@ -1,0 +1,21 @@
+# Java / Spring Boot
+backend/target/
+backend/.idea/
+backend/*.iml
+
+# Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Environnements et fichiers sensibles
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# IDE et système
+.vscode/
+.DS_Store
+Thumbs.db

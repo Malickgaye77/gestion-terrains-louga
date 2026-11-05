@@ -1,0 +1,462 @@
+/* ===== Plateforme de gestion et de sécurisation des terrains de Louga ===== */
+:root {
+  --nuit: #0c192c;
+  --nuit-clair: #142b4a;
+  --primaire: #1d4ed8;
+  --primaire-fonce: #1e40af;
+  --primaire-hover: #1e3a8a;
+  --bleu-accent: #38bdf8;
+  --blanc: #ffffff;
+  --fond: #f8fafc;
+  --fond-carte: #ffffff;
+  --gris: #e2e8f0;
+  --gris-leger: #f1f5f9;
+  --gris-texte: #64748b;
+  --texte: #0f172a;
+  --vert: #16a34a;
+  --vert-fond: #dcfce7;
+  --rouge: #dc2626;
+  --rouge-fond: #fee2e2;
+  --orange: #ea580c;
+  --orange-fond: #ffedd5;
+  --bleu-fond: #eff6ff;
+  --rayon: 14px;
+  --ombre-douce: 0 4px 6px -1px rgba(12, 25, 44, 0.05), 0 2px 4px -2px rgba(12, 25, 44, 0.05);
+  --ombre: 0 10px 25px -3px rgba(12, 25, 44, 0.08), 0 4px 6px -4px rgba(12, 25, 44, 0.04);
+  --ombre-portee: 0 20px 25px -5px rgba(12, 25, 44, 0.1), 0 8px 10px -6px rgba(12, 25, 44, 0.05);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 { 
+  margin: 0; 
+  color: var(--nuit);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+a { 
+  color: var(--primaire); 
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+a:hover {
+  color: var(--primaire-hover);
+}
+
+/* ==========================================================================
+   Boutons d'action
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.btn:disabled { 
+  opacity: 0.6; 
+  cursor: not-allowed; 
+  transform: none !important;
+}
+
+.btn-primaire { 
+  background: var(--primaire); 
+  color: #fff; 
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+}
+
+.btn-primaire:hover:not(:disabled) { 
+  background: var(--primaire-fonce); 
+}
+
+.btn-secondaire { 
+  background: #fff; 
+  color: var(--nuit); 
+  border-color: #cbd5e1; 
+}
+.btn-secondaire:hover:not(:disabled) { 
+  background: var(--gris-leger); 
+  border-color: #94a3b8;
+}
+
+.btn-danger { 
+  background: var(--rouge); 
+  color: #fff; 
+}
+.btn-danger:hover:not(:disabled) { 
+  background: #b91c1c; 
+}
+
+.btn-succes { 
+  background: var(--vert); 
+  color: #fff; 
+}
+.btn-succes:hover:not(:disabled) { 
+  background: #15803d; 
+}
+
+.btn-sm { 
+  padding: 6px 12px; 
+  font-size: 13px; 
+  border-radius: 8px;
+}
+
+.btn-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gris-texte);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-icone:hover:not(:disabled) { 
+  background: var(--gris-leger); 
+  color: var(--nuit); 
+}
+
+.btn-icone.danger:hover:not(:disabled) { 
+  background: var(--rouge-fond); 
+  color: var(--rouge); 
+}
+
+.btn-icone.succes:hover:not(:disabled) { 
+  background: var(--vert-fond); 
+  color: var(--vert); 
+}
+
+.btn-icone:disabled { 
+  opacity: 0.4; 
+  cursor: not-allowed; 
+}
+
+/* ==========================================================================
+   Composants structurels & Cartes
+   ========================================================================== */
+.page-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.page-entete p { 
+  margin: 4px 0 0; 
+  color: var(--gris-texte); 
+  font-size: 14px;
+}
+
+.carte {
+  background: var(--fond-carte);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre-douce);
+  border: 1px solid #e2e8f0;
+  transition: box-shadow 0.2s ease;
+}
+.carte-corps { 
+  padding: 24px; 
+}
+
+/* Barre d'outils et filtres */
+.outils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--gris);
+  align-items: center;
+}
+.outils .recherche { 
+  flex: 1 1 240px; 
+  min-width: 200px; 
+}
+.outils select { 
+  width: auto; 
+  min-width: 160px; 
+}
+
+/* ==========================================================================
+   Formulaires généraux
+   ========================================================================== */
+input, select, textarea {
+  font: inherit;
+  color: var(--texte);
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 14px;
+  width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primaire);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+input:disabled, select:disabled, textarea:disabled { 
+  background: var(--gris-leger); 
+  cursor: not-allowed; 
+}
+
+textarea { 
+  resize: vertical; 
+  min-height: 85px; 
+}
+
+.champ { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 6px; 
+}
+
+.champ label { 
+  font-weight: 600; 
+  color: #1e293b; 
+  font-size: 13px; 
+}
+
+.champ .obligatoire::after { 
+  content: ' *'; 
+  color: var(--rouge); 
+}
+
+.champ input.invalide, 
+.champ select.invalide, 
+.champ textarea.invalide { 
+  border-color: var(--rouge); 
+}
+
+.erreur-champ { 
+  color: var(--rouge); 
+  font-size: 12px; 
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.aide { 
+  color: var(--gris-texte); 
+  font-size: 12px; 
+}
+
+.grille-form { 
+  display: grid; 
+  grid-template-columns: repeat(2, minmax(0, 1fr)); 
+  gap: 16px 20px; 
+}
+.grille-form .pleine { 
+  grid-column: 1 / -1; 
+}
+
+/* Notifications et alertes */
+.alerte {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  border: 1px solid transparent;
+  font-weight: 500;
+}
+.alerte-erreur { 
+  background: var(--rouge-fond); 
+  color: #991b1b; 
+  border-color: #fecaca; 
+}
+.alerte-info { 
+  background: var(--bleu-fond); 
+  color: #1e40af; 
+  border-color: #bfdbfe; 
+}
+.alerte-attente { 
+  background: var(--orange-fond); 
+  color: #9a3412; 
+  border-color: #fed7aa; 
+}
+
+/* ==========================================================================
+   Tableaux de données
+   ========================================================================== */
+.table-conteneur { 
+  overflow-x: auto; 
+}
+
+table.table { 
+  width: 100%; 
+  border-collapse: collapse; 
+}
+
+.table th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gris-texte);
+  background: #f8fafc;
+  padding: 12px 18px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--gris);
+  font-weight: 600;
+}
+
+.table td { 
+  padding: 14px 18px; 
+  border-bottom: 1px solid #f1f5f9; 
+  vertical-align: middle; 
+}
+
+.table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.table tbody tr:hover { 
+  background: #f8fafc; 
+}
+
+.table .actions { 
+  text-align: right; 
+  white-space: nowrap; 
+}
+
+.table .principal { 
+  font-weight: 600; 
+  color: var(--nuit); 
+}
+
+.table .secondaire { 
+  color: var(--gris-texte); 
+  font-size: 12px; 
+}
+
+/* ==========================================================================
+   Badges d'état
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-vert { background: var(--vert-fond); color: #166534; }
+.badge-rouge { background: var(--rouge-fond); color: #991b1b; }
+.badge-orange { background: var(--orange-fond); color: #9a3412; }
+.badge-bleu { background: var(--bleu-fond); color: #1e40af; }
+.badge-gris { background: var(--gris-leger); color: #475569; }
+.badge-nuit { background: #e0e7ff; color: var(--nuit); }
+
+/* ==========================================================================
+   États & Indicateurs
+   ========================================================================== */
+.etat-vide, .etat-chargement, .etat-erreur {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--gris-texte);
+}
+.etat-erreur { 
+  color: var(--rouge); 
+}
+
+.spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(148, 163, 184, 0.3);
+  border-top-color: var(--primaire);
+  border-radius: 50%;
+  animation: tourner 0.7s linear infinite;
+  vertical-align: middle;
+}
+.btn .spinner { 
+  border-color: rgba(255, 255, 255, 0.35); 
+  border-top-color: #ffffff; 
+  width: 16px; 
+  height: 16px; 
+}
+
+@keyframes tourner { 
+  to { transform: rotate(360deg); } 
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  color: var(--gris-texte);
+}
+.pagination .pages { 
+  display: flex; 
+  gap: 6px; 
+  align-items: center; 
+}
+
+/* Détails */
+.details { 
+  display: grid; 
+  grid-template-columns: repeat(2, minmax(0, 1fr)); 
+  gap: 16px 24px; 
+  margin: 0; 
+}
+.details dt { 
+  font-size: 12px; 
+  color: var(--gris-texte); 
+  text-transform: uppercase; 
+  letter-spacing: 0.04em; 
+  font-weight: 500;
+}
+.details dd { 
+  margin: 4px 0 0; 
+  font-weight: 600; 
+  color: var(--nuit); 
+  word-break: break-word; 
+}
+.details .pleine { 
+  grid-column: 1 / -1; 
+}
+
+/* ==========================================================================
+   Adaptabilité globale
+   ========================================================================== */
+@media (max-width: 768px) {
+  .grille-form, .details { 
+    grid-template-columns: 1fr; 
+  }
+}
