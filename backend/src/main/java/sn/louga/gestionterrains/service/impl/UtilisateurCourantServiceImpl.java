@@ -1,11 +1,10 @@
 package sn.louga.gestionterrains.service.impl;
 
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 import sn.louga.gestionterrains.entity.Utilisateur;
 import sn.louga.gestionterrains.enums.StatutCompte;
 import sn.louga.gestionterrains.exception.AccesRefuseException;
@@ -13,17 +12,17 @@ import sn.louga.gestionterrains.exception.NonAuthentifieException;
 import sn.louga.gestionterrains.repository.UtilisateurRepository;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 
+import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * TEMPORAIRE : identification via l'en-tête X-Utilisateur-Id (développement et tests).
- * À remplacer par Spring Security + JWT avant la mise en production.
+ * Identification de l'utilisateur courant à partir du jeton JWT.
+ * Le filtre JwtAuthenticationFilter place l'identifiant de l'utilisateur dans le SecurityContext ;
+ * le rôle et le statut du compte sont relus en base à chaque appel (un compte désactivé perd l'accès immédiatement).
  */
 @Service
 @RequiredArgsConstructor
 public class UtilisateurCourantServiceImpl implements IUtilisateurCourantService {
-
-    public static final String ENTETE = "X-Utilisateur-Id";
 
     private final UtilisateurRepository utilisateurRepository;
 
@@ -33,14 +32,21 @@ public class UtilisateurCourantServiceImpl implements IUtilisateurCourantService
 
     @Override
     public Utilisateur exigerAdministrateur() {
-        Utilisateur utilisateur = exiger();
         if (roleAdministrateur == null || roleAdministrateur.isBlank()) {
             throw new AccesRefuseException("Le rôle administrateur n'est pas configuré (app.securite.role-administrateur).");
         }
-        if (utilisateur.getRole() == null
-                || !roleAdministrateur.trim().equalsIgnoreCase(utilisateur.getRole().getNomRole())) {
-            throw new AccesRefuseException("Cette opération est réservée à un utilisateur ayant le rôle "
-                    + roleAdministrateur.trim() + ".");
+        return exigerRole(roleAdministrateur.trim());
+    }
+
+    @Override
+    public Utilisateur exigerRole(String... rolesAutorises) {
+        Utilisateur utilisateur = exiger();
+        String nomRole = utilisateur.getRole() == null ? null : utilisateur.getRole().getNomRole();
+        boolean autorise = nomRole != null
+                && Arrays.stream(rolesAutorises).anyMatch(r -> r.equalsIgnoreCase(nomRole.trim()));
+        if (!autorise) {
+            throw new AccesRefuseException("Accès refusé : cette opération est réservée au rôle "
+                    + String.join(" ou ", rolesAutorises) + ".");
         }
         return utilisateur;
     }
@@ -48,24 +54,15 @@ public class UtilisateurCourantServiceImpl implements IUtilisateurCourantService
     @Override
     public Utilisateur exiger() {
         return obtenir().orElseThrow(() ->
-                new NonAuthentifieException("L'en-tête " + ENTETE + " est obligatoire pour cette opération."));
+                new NonAuthentifieException("Authentification requise : jeton JWT manquant ou invalide."));
     }
 
     @Override
     public Optional<Utilisateur> obtenir() {
-        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+        Authentication authentification = SecurityContextHolder.getContext().getAuthentication();
+        if (authentification == null || !authentification.isAuthenticated()
+                || !(authentification.getPrincipal() instanceof Long id)) {
             return Optional.empty();
-        }
-        HttpServletRequest request = attributes.getRequest();
-        String valeur = request.getHeader(ENTETE);
-        if (valeur == null || valeur.isBlank()) {
-            return Optional.empty();
-        }
-        long id;
-        try {
-            id = Long.parseLong(valeur.trim());
-        } catch (NumberFormatException e) {
-            throw new NonAuthentifieException("L'en-tête " + ENTETE + " est invalide.");
         }
         Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new NonAuthentifieException("Utilisateur courant introuvable."));
@@ -75,4 +72,3 @@ public class UtilisateurCourantServiceImpl implements IUtilisateurCourantService
         return Optional.of(utilisateur);
     }
 }
-

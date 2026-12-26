@@ -14,6 +14,7 @@ import sn.louga.gestionterrains.exception.ResourceNotFoundException;
 import sn.louga.gestionterrains.repository.JournalActiviteRepository;
 import sn.louga.gestionterrains.repository.RoleRepository;
 import sn.louga.gestionterrains.repository.UtilisateurRepository;
+import sn.louga.gestionterrains.security.JwtService;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurService;
@@ -35,6 +36,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     private final PasswordEncoder passwordEncoder;
     private final IUtilisateurCourantService utilisateurCourantService;
     private final IJournalActiviteService journalService;
+    private final JwtService jwtService;
 
     @Override
     public UtilisateurResponse inscrire(UtilisateurRequest request) {
@@ -84,12 +86,15 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         }
         journalService.enregistrer("CONNEXION",
                 "Connexion de l'utilisateur " + utilisateur.getEmail(), utilisateur.getIdUtilisateur());
-        return toResponse(utilisateur);
+        UtilisateurResponse reponse = toResponse(utilisateur);
+        reponse.setToken(jwtService.generer(utilisateur));
+        return reponse;
     }
 
     @Override
     @Transactional(readOnly = true)
     public UtilisateurResponse trouverParId(Long id) {
+        utilisateurCourantService.exigerAdministrateur();
         return toResponse(utilisateurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", id)));
     }
@@ -97,6 +102,7 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     @Override
     @Transactional(readOnly = true)
     public UtilisateurResponse trouverParEmail(String email) {
+        utilisateurCourantService.exigerAdministrateur();
         return toResponse(utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur avec l'email " + email + " introuvable.")));
     }
@@ -104,18 +110,15 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
     @Override
     @Transactional(readOnly = true)
     public List<UtilisateurResponse> listerTous() {
+        utilisateurCourantService.exigerAdministrateur();
         return utilisateurRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     public UtilisateurResponse modifier(Long id, UtilisateurRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerAdministrateur();
         Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", id));
-        // Modifier le rôle d'un utilisateur est réservé à un administrateur.
-        if (request.getIdRole() != null && changeLeRole(utilisateur, request.getIdRole())) {
-            courant = utilisateurCourantService.exigerAdministrateur();
-        }
         utilisateur.setNom(request.getNom());
         utilisateur.setPrenom(request.getPrenom());
         utilisateur.setTelephone(request.getTelephone());
@@ -191,12 +194,6 @@ public class UtilisateurServiceImpl implements IUtilisateurService {
         journalService.enregistrer(action,
                 "Compte " + libelle + " : " + saved.getEmail() + " (id " + id + ")", courant.getIdUtilisateur());
         return toResponse(saved);
-    }
-
-    /** Vrai si le rôle demandé diffère du rôle actuel de l'utilisateur (y compris s'il n'en a pas). */
-    private boolean changeLeRole(Utilisateur utilisateur, Long idRoleDemande) {
-        Long idRoleActuel = utilisateur.getRole() == null ? null : utilisateur.getRole().getIdRole();
-        return !idRoleDemande.equals(idRoleActuel);
     }
 
     private UtilisateurResponse toResponse(Utilisateur u) {

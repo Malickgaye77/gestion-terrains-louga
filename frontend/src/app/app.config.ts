@@ -4,7 +4,7 @@ import localeFr from '@angular/common/locales/fr';
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
-import { utilisateurInterceptor } from './core/interceptors/utilisateur.interceptor';
+import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { routes } from './app.routes';
 
 registerLocaleData(localeFr);
@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([utilisateurInterceptor])),
+    provideHttpClient(withInterceptors([jwtInterceptor])),
     { provide: LOCALE_ID, useValue: 'fr' },
   ],
 };

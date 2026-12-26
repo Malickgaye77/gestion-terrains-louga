@@ -18,6 +18,7 @@ import sn.louga.gestionterrains.repository.TerrainRepository;
 import sn.louga.gestionterrains.repository.TransactionRepository;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
 import sn.louga.gestionterrains.service.interfaces.ITransactionService;
+import sn.louga.gestionterrains.security.Roles;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 
 import java.util.List;
@@ -36,7 +37,7 @@ public class TransactionServiceImpl implements ITransactionService {
 
     @Override
     public TransactionResponse creer(TransactionRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Proprietaire nouveauProprietaire = proprietaireRepository.findById(request.getIdProprietaire())
                 .orElseThrow(() -> new ResourceNotFoundException("Proprietaire", request.getIdProprietaire()));
         Terrain terrain = terrainRepository.findById(request.getIdTerrain())
@@ -63,7 +64,7 @@ public class TransactionServiceImpl implements ITransactionService {
 
     @Override
     public TransactionResponse valider(Long id) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.RESPONSABLE);
         Transaction transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction", id));
         verifierEnCours(transaction);
@@ -90,7 +91,7 @@ public class TransactionServiceImpl implements ITransactionService {
 
     @Override
     public TransactionResponse rejeter(Long id) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.RESPONSABLE);
         Transaction transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction", id));
         verifierEnCours(transaction);
@@ -106,6 +107,7 @@ public class TransactionServiceImpl implements ITransactionService {
     @Override
     @Transactional(readOnly = true)
     public TransactionResponse trouverParId(Long id) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL, Roles.RESPONSABLE);
         return toResponse(transactionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction", id)));
     }
@@ -113,12 +115,14 @@ public class TransactionServiceImpl implements ITransactionService {
     @Override
     @Transactional(readOnly = true)
     public List<TransactionResponse> listerTous() {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL, Roles.RESPONSABLE);
         return transactionRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<TransactionResponse> listerParProprietaire(Long idProprietaire) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL, Roles.RESPONSABLE);
         return transactionRepository.findByProprietaireIdProprietaire(idProprietaire)
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
@@ -126,6 +130,7 @@ public class TransactionServiceImpl implements ITransactionService {
     @Override
     @Transactional(readOnly = true)
     public List<TransactionResponse> listerParTerrain(Long idTerrain) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL, Roles.RESPONSABLE);
         return transactionRepository.findByTerrainIdTerrain(idTerrain)
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
@@ -156,6 +161,7 @@ public class TransactionServiceImpl implements ITransactionService {
         if (t.getProprietaire() != null) {
             r.setIdProprietaire(t.getProprietaire().getIdProprietaire());
             r.setNomProprietaire(t.getProprietaire().getNom());
+            r.setPrenomProprietaire(t.getProprietaire().getPrenom());
         }
         if (t.getTerrain() != null) {
             r.setIdTerrain(t.getTerrain().getIdTerrain());

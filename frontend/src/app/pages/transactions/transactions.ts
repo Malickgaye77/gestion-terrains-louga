@@ -89,7 +89,7 @@ const TAILLE_PAGE = 10;
                 <tr>
                   <td class="principal">{{ t.numeroParcelle || '—' }}</td>
                   <td><app-badge [valeur]="t.typeTransaction" couleur="nuit" /></td>
-                  <td>{{ t.nomProprietaire || '—' }}</td>
+                  <td>{{ nomComplet(t) }}</td>
                   <td>{{ t.dateTransaction | date: 'dd/MM/yyyy' }}</td>
                   <td><app-badge [valeur]="t.statut" /></td>
                   <td class="actions">
@@ -125,7 +125,7 @@ const TAILLE_PAGE = 10;
           <div><dt>Numéro de transaction</dt><dd>{{ t.idTransaction }}</dd></div>
           <div><dt>Parcelle</dt><dd>{{ t.numeroParcelle || '—' }}</dd></div>
           <div><dt>Type d'opération</dt><dd><app-badge [valeur]="t.typeTransaction" couleur="nuit" /></dd></div>
-          <div><dt>Nouveau propriétaire</dt><dd>{{ t.nomProprietaire || '—' }}</dd></div>
+          <div><dt>Nouveau propriétaire</dt><dd>{{ nomComplet(t) }}</dd></div>
           <div><dt>Date de transaction</dt><dd>{{ t.dateTransaction | date: 'dd/MM/yyyy à HH:mm' }}</dd></div>
           <div><dt>Statut</dt><dd><app-badge [valeur]="t.statut" /></dd></div>
           <div class="pleine"><dt>Observation</dt><dd>{{ t.observation || 'Aucune observation' }}</dd></div>
@@ -262,6 +262,7 @@ export class TransactionsComponent implements OnInit {
   protected readonly filtres = computed(() =>
     this.transactions().filter(t =>
       contient(this.recherche(), t.numeroParcelle ?? '') ||
+      contient(this.recherche(), t.prenomProprietaire ?? '') ||
       contient(this.recherche(), t.nomProprietaire ?? '') ||
       (!this.recherche() && true)
     ).filter(t => !this.filtreStatut() || t.statut === this.filtreStatut()),
@@ -290,6 +291,10 @@ export class TransactionsComponent implements OnInit {
         this.chargement.set(false);
       },
     });
+  }
+
+  protected nomComplet(t: Transaction): string {
+    return `${t.prenomProprietaire ?? ''} ${t.nomProprietaire ?? ''}`.trim() || '—';
   }
 
   protected inv(champ: keyof typeof this.form.controls): boolean {

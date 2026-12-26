@@ -4,7 +4,10 @@ export type TypeTerrain = 'RESIDENTIEL' | 'COMMERCIAL' | 'AGRICOLE' | 'INDUSTRIE
 export type StatutJuridique = 'TITRE_FONCIER' | 'PERMIS_OCCUPER' | 'BAIL' | 'LITIGE' | 'NON_SECURISE';
 export type TypeTransaction = 'VENTE' | 'CESSION' | 'MUTATION' | 'DONATION' | 'HERITAGE';
 export type StatutTransaction = 'EN_COURS' | 'VALIDEE' | 'REJETEE' | 'ANNULEE';
-export type TypeDocument = 'TITRE_FONCIER' | 'ACTE_VENTE' | 'PLAN_CADASTRAL' | 'PERMIS' | 'AUTRE';
+export type TypeDocument =
+  | 'TITRE_FONCIER' | 'PERMIS' | 'CONTRAT_BAIL'
+  | 'ACTE_VENTE' | 'ACTE_DONATION' | 'ACTE_HERITAGE' | 'ACTE_CESSION'
+  | 'PLAN_CADASTRAL' | 'AUTRE';
 export type StatutCompte = 'ACTIF' | 'INACTIF' | 'SUSPENDU';
 
 export interface Option<T extends string = string> {
@@ -44,11 +47,22 @@ export const STATUTS_TRANSACTION: Option<StatutTransaction>[] = [
 
 export const TYPES_DOCUMENT: Option<TypeDocument>[] = [
   { value: 'TITRE_FONCIER', label: 'Titre foncier' },
-  { value: 'ACTE_VENTE', label: 'Acte de vente' },
-  { value: 'PLAN_CADASTRAL', label: 'Plan cadastral' },
   { value: 'PERMIS', label: 'Permis' },
+  { value: 'CONTRAT_BAIL', label: 'Contrat de bail' },
+  { value: 'ACTE_VENTE', label: 'Acte de vente' },
+  { value: 'ACTE_DONATION', label: 'Acte de donation' },
+  { value: 'ACTE_HERITAGE', label: "Acte d'héritage" },
+  { value: 'ACTE_CESSION', label: 'Acte de cession' },
+  { value: 'PLAN_CADASTRAL', label: 'Plan cadastral' },
   { value: 'AUTRE', label: 'Autre' },
 ];
+
+/** Type de document proposé selon le statut juridique du terrain. Les statuts absents n'ont pas de proposition. */
+export const TYPE_DOCUMENT_PROPOSE: Partial<Record<StatutJuridique, TypeDocument>> = {
+  TITRE_FONCIER: 'TITRE_FONCIER',
+  PERMIS_OCCUPER: 'PERMIS',
+  BAIL: 'CONTRAT_BAIL',
+};
 
 export const STATUTS_COMPTE: Option<StatutCompte>[] = [
   { value: 'ACTIF', label: 'Actif' },
@@ -109,6 +123,8 @@ export interface Terrain {
   nomProprietaire: string | null;
   prenomProprietaire: string | null;
   idProprietaire: number | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Transaction {
@@ -119,6 +135,7 @@ export interface Transaction {
   observation: string | null;
   idProprietaire: number;
   nomProprietaire: string | null;
+  prenomProprietaire: string | null;
   idTerrain: number;
   numeroParcelle: string | null;
 }
@@ -134,6 +151,7 @@ export interface Document {
   numeroParcelle: string | null;
   idProprietaire: number;
   nomProprietaire: string | null;
+  prenomProprietaire: string | null;
 }
 
 export interface JournalActivite {
@@ -179,6 +197,8 @@ export interface TerrainRequest {
   statutJuridique: StatutJuridique;
   observation: string | null;
   idProprietaire: number;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 /** Le propriétaire n'est volontairement pas modifiable (passe par une transaction). */

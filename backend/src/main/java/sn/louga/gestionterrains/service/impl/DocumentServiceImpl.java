@@ -1,7 +1,6 @@
 package sn.louga.gestionterrains.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.louga.gestionterrains.dto.request.DocumentRequest;
@@ -10,13 +9,14 @@ import sn.louga.gestionterrains.entity.Document;
 import sn.louga.gestionterrains.entity.Proprietaire;
 import sn.louga.gestionterrains.entity.Terrain;
 import sn.louga.gestionterrains.entity.Utilisateur;
-import sn.louga.gestionterrains.exception.AccesRefuseException;
+import sn.louga.gestionterrains.exception.BusinessException;
 import sn.louga.gestionterrains.exception.ResourceNotFoundException;
 import sn.louga.gestionterrains.repository.DocumentRepository;
 import sn.louga.gestionterrains.repository.ProprietaireRepository;
 import sn.louga.gestionterrains.repository.TerrainRepository;
 import sn.louga.gestionterrains.service.interfaces.IDocumentService;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
+import sn.louga.gestionterrains.security.Roles;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 
 import java.util.List;
@@ -33,17 +33,17 @@ public class DocumentServiceImpl implements IDocumentService {
     private final IUtilisateurCourantService utilisateurCourantService;
     private final IJournalActiviteService journalService;
 
-    /** Valeur de Role.nomRole autorisée à supprimer un document (propriété app.document.role-suppression). */
-    @Value("${app.document.role-suppression:}")
-    private String roleSuppression;
-
     @Override
     public DocumentResponse creer(DocumentRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Terrain terrain = terrainRepository.findById(request.getIdTerrain())
                 .orElseThrow(() -> new ResourceNotFoundException("Terrain", request.getIdTerrain()));
-        Proprietaire proprietaire = proprietaireRepository.findById(request.getIdProprietaire())
-                .orElseThrow(() -> new ResourceNotFoundException("Proprietaire", request.getIdProprietaire()));
+        Proprietaire proprietaire = terrain.getProprietaire();
+        if (request.getIdProprietaire() != null
+                && !proprietaire.getIdProprietaire().equals(request.getIdProprietaire())) {
+            throw new BusinessException(
+                    "Le propriétaire du document doit être le propriétaire actuel du terrain.");
+        }
         Document document = Document.builder()
                 .nomDocument(request.getNomDocument())
                 .typeDocument(request.getTypeDocument())
@@ -64,6 +64,7 @@ public class DocumentServiceImpl implements IDocumentService {
     @Override
     @Transactional(readOnly = true)
     public DocumentResponse trouverParId(Long id) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return toResponse(documentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Document", id)));
     }
@@ -71,12 +72,14 @@ public class DocumentServiceImpl implements IDocumentService {
     @Override
     @Transactional(readOnly = true)
     public List<DocumentResponse> listerTous() {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return documentRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<DocumentResponse> listerParTerrain(Long idTerrain) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return documentRepository.findByTerrainIdTerrain(idTerrain)
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
@@ -84,29 +87,20 @@ public class DocumentServiceImpl implements IDocumentService {
     @Override
     @Transactional(readOnly = true)
     public List<DocumentResponse> listerParProprietaire(Long idProprietaire) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return documentRepository.findByProprietaireIdProprietaire(idProprietaire)
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     public void supprimer(Long id) {
-        Utilisateur courant = utilisateurCourantService.exiger();
-        verifierDroitSuppression(courant);
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Document document = documentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Document", id));
         String description = "Document supprimé : " + document.getNomDocument() + " (id " + id + ", type "
                 + document.getTypeDocument() + ") de la parcelle " + document.getTerrain().getNumeroParcelle();
         documentRepository.delete(document);
         journalService.enregistrer("SUPPRESSION_DOCUMENT", description, courant.getIdUtilisateur());
-    }
-
-    private void verifierDroitSuppression(Utilisateur utilisateur) {
-        if (roleSuppression == null || roleSuppression.isBlank()) {
-            throw new AccesRefuseException("Suppression de document impossible : le rôle autorisé n'est pas configuré (app.document.role-suppression).");
-        }
-        if (utilisateur.getRole() == null || !roleSuppression.trim().equalsIgnoreCase(utilisateur.getRole().getNomRole())) {
-            throw new AccesRefuseException("Vous n'êtes pas autorisé à supprimer un document.");
-        }
     }
 
     private DocumentResponse toResponse(Document d) {
@@ -124,6 +118,7 @@ public class DocumentServiceImpl implements IDocumentService {
         if (d.getProprietaire() != null) {
             r.setIdProprietaire(d.getProprietaire().getIdProprietaire());
             r.setNomProprietaire(d.getProprietaire().getNom());
+            r.setPrenomProprietaire(d.getProprietaire().getPrenom());
         }
         return r;
     }

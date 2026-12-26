@@ -15,4 +15,5 @@ public class UtilisateurResponse {
     private StatutCompte statutCompte;
     private LocalDateTime dateCreation;
     private String nomRole;
+    private String token;
 }

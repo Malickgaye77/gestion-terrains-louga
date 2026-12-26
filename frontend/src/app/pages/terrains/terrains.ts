@@ -10,6 +10,7 @@ import { BadgeComponent } from '../../shared/components/badge';
 import { IconComponent } from '../../shared/components/icon';
 import { ModalComponent } from '../../shared/components/modal';
 import { PaginationComponent } from '../../shared/components/pagination';
+import { SelecteurPositionComponent } from '../../shared/components/selecteur-position';
 import {
   Proprietaire, STATUTS_JURIDIQUES, StatutJuridique, TYPES_TERRAIN, Terrain, TypeTerrain,
 } from '../../shared/models/models';
@@ -19,7 +20,7 @@ const TAILLE_PAGE = 10;
 
 @Component({
   selector: 'app-terrains',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, BadgeComponent, IconComponent, ModalComponent, PaginationComponent],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, BadgeComponent, IconComponent, ModalComponent, PaginationComponent, SelecteurPositionComponent],
   template: `
     <div class="page-entete">
       <div>
@@ -91,6 +92,17 @@ const TAILLE_PAGE = 10;
           <div><dt>Type de terrain</dt><dd><app-badge [valeur]="t.typeTerrain" couleur="nuit" /></dd></div>
           <div><dt>Statut juridique</dt><dd><app-badge [valeur]="t.statutJuridique" /></dd></div>
           <div class="pleine"><dt>Propriétaire actuel</dt><dd>{{ t.prenomProprietaire }} {{ t.nomProprietaire }}</dd></div>
+          <div class="pleine">
+            <dt>Position GPS</dt>
+            <dd>
+              @if (t.latitude != null && t.longitude != null) {
+                <div>{{ t.latitude }}, {{ t.longitude }}</div>
+                <app-selecteur-position [latitude]="t.latitude" [longitude]="t.longitude" [lecture]="true" style="margin-top:8px" />
+              } @else {
+                Non renseignée
+              }
+            </dd>
+          </div>
           <div class="pleine"><dt>Observation</dt><dd>{{ t.observation || '—' }}</dd></div>
         </dl>
         <div pied style="display:contents">
@@ -152,6 +164,29 @@ const TAILLE_PAGE = 10;
               }
             </div>
             <div class="champ pleine">
+              <label>Position sur la carte (facultatif)</label>
+              <app-selecteur-position
+                [latitude]="form.controls.latitude.value"
+                [longitude]="form.controls.longitude.value"
+                (positionChange)="definirPosition($event)" />
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <span class="aide">Cliquez sur la carte pour placer le terrain. Vous pouvez aussi saisir les coordonnées.</span>
+                <button type="button" class="btn btn-secondaire btn-sm" (click)="form.patchValue({ latitude: null, longitude: null })">
+                  Effacer la position
+                </button>
+              </div>
+            </div>
+            <div class="champ">
+              <label for="t-lat">Latitude</label>
+              <input id="t-lat" type="number" step="0.000001" formControlName="latitude" [class.invalide]="inv('latitude')" />
+              @if (inv('latitude')) { <span class="erreur-champ">La latitude doit être comprise entre -90 et 90.</span> }
+            </div>
+            <div class="champ">
+              <label for="t-lng">Longitude</label>
+              <input id="t-lng" type="number" step="0.000001" formControlName="longitude" [class.invalide]="inv('longitude')" />
+              @if (inv('longitude')) { <span class="erreur-champ">La longitude doit être comprise entre -180 et 180.</span> }
+            </div>
+            <div class="champ pleine">
               <label for="t-obs">Observation</label>
               <textarea id="t-obs" formControlName="observation"></textarea>
             </div>
@@ -202,6 +237,8 @@ export class TerrainsComponent implements OnInit {
     statutJuridique: ['' as StatutJuridique | '', Validators.required],
     observation: [''],
     idProprietaire: ['' as string | number, Validators.required],
+    latitude: [null as number | null, [Validators.min(-90), Validators.max(90)]],
+    longitude: [null as number | null, [Validators.min(-180), Validators.max(180)]],
   });
 
   protected readonly filtres = computed(() =>
@@ -245,7 +282,7 @@ export class TerrainsComponent implements OnInit {
   protected ouvrirCreation(): void {
     this.edition.set(null);
     this.erreurForm.set(null);
-    this.form.reset({ numeroParcelle: '', superficie: null, localisation: '', typeTerrain: '', statutJuridique: '', observation: '', idProprietaire: '' });
+    this.form.reset({ numeroParcelle: '', superficie: null, localisation: '', typeTerrain: '', statutJuridique: '', observation: '', idProprietaire: '', latitude: null, longitude: null });
     this.form.controls.idProprietaire.enable();
     this.chargerProprietaires();
     this.formOuvert.set(true);
@@ -258,6 +295,8 @@ export class TerrainsComponent implements OnInit {
       numeroParcelle: t.numeroParcelle, superficie: t.superficie, localisation: t.localisation,
       typeTerrain: t.typeTerrain, statutJuridique: t.statutJuridique, observation: t.observation ?? '',
       idProprietaire: t.idProprietaire ?? '',
+      latitude: t.latitude,
+      longitude: t.longitude,
     });
     // Le propriétaire n'est pas modifiable : le champ est exclu du formulaire.
     this.form.controls.idProprietaire.disable();
@@ -268,12 +307,23 @@ export class TerrainsComponent implements OnInit {
     this.formOuvert.set(false);
   }
 
+  protected definirPosition(p: { latitude: number; longitude: number }): void {
+    this.form.patchValue({ latitude: p.latitude, longitude: p.longitude });
+    this.form.markAsDirty();
+  }
+
   protected enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
+    const latitude = v.latitude === null || v.latitude === undefined ? null : Number(v.latitude);
+    const longitude = v.longitude === null || v.longitude === undefined ? null : Number(v.longitude);
+    if ((latitude === null) !== (longitude === null)) {
+      this.erreurForm.set('Renseignez la latitude et la longitude, ou aucune des deux.');
+      return;
+    }
     const base = {
       numeroParcelle: v.numeroParcelle.trim(),
       superficie: Number(v.superficie),
@@ -281,6 +331,8 @@ export class TerrainsComponent implements OnInit {
       typeTerrain: v.typeTerrain as TypeTerrain,
       statutJuridique: v.statutJuridique as StatutJuridique,
       observation: v.observation.trim() || null,
+      latitude,
+      longitude,
     };
     const e = this.edition();
     this.enCours.set(true);

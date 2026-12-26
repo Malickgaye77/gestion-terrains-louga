@@ -2,6 +2,10 @@
 backend/target/
 backend/.idea/
 backend/*.iml
+echo .idea/ >> .gitignore
+
+# Variables d'environnement
+.env
 
 # Angular / Node
 frontend/node_modules/

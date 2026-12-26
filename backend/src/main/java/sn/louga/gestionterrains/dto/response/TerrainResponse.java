@@ -19,4 +19,6 @@ public class TerrainResponse {
     private String nomProprietaire;
     private String prenomProprietaire;
     private Long idProprietaire;
+    private Double latitude;
+    private Double longitude;
 }

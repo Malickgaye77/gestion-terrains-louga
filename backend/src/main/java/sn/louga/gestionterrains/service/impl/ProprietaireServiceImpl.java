@@ -15,6 +15,7 @@ import sn.louga.gestionterrains.repository.TerrainRepository;
 import sn.louga.gestionterrains.repository.TransactionRepository;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
 import sn.louga.gestionterrains.service.interfaces.IProprietaireService;
+import sn.louga.gestionterrains.security.Roles;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 
 import java.util.List;
@@ -34,7 +35,7 @@ public class ProprietaireServiceImpl implements IProprietaireService {
 
     @Override
     public ProprietaireResponse creer(ProprietaireRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         if (proprietaireRepository.existsByNumeroIdentite(request.getNumeroIdentite())) {
             throw new BusinessException("Un propriétaire avec le numéro d'identité '" + request.getNumeroIdentite() + "' existe déjà.");
         }
@@ -54,7 +55,7 @@ public class ProprietaireServiceImpl implements IProprietaireService {
 
     @Override
     public ProprietaireResponse modifier(Long id, ProprietaireRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Proprietaire p = proprietaireRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Proprietaire", id));
         if (!p.getNumeroIdentite().equals(request.getNumeroIdentite())
@@ -76,6 +77,7 @@ public class ProprietaireServiceImpl implements IProprietaireService {
     @Override
     @Transactional(readOnly = true)
     public ProprietaireResponse trouverParId(Long id) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return toResponse(proprietaireRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Proprietaire", id)));
     }
@@ -83,12 +85,13 @@ public class ProprietaireServiceImpl implements IProprietaireService {
     @Override
     @Transactional(readOnly = true)
     public List<ProprietaireResponse> listerTous() {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return proprietaireRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     public void supprimer(Long id) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Proprietaire p = proprietaireRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Proprietaire", id));
         if (terrainRepository.existsByProprietaireIdProprietaire(id)

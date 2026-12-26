@@ -17,7 +17,12 @@ import sn.louga.gestionterrains.repository.TerrainRepository;
 import sn.louga.gestionterrains.repository.TransactionRepository;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
 import sn.louga.gestionterrains.service.interfaces.ITerrainService;
+import sn.louga.gestionterrains.security.Roles;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,9 +39,21 @@ public class TerrainServiceImpl implements ITerrainService {
     private final IUtilisateurCourantService utilisateurCourantService;
     private final IJournalActiviteService journalService;
 
+    private static final GeometryFactory FABRIQUE = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private Point versPoint(Double latitude, Double longitude) {
+        if (latitude == null && longitude == null) {
+            return null;
+        }
+        if (latitude == null || longitude == null) {
+            throw new BusinessException("Renseignez la latitude et la longitude, ou aucune des deux.");
+        }
+        return FABRIQUE.createPoint(new Coordinate(longitude, latitude));
+    }
+
     @Override
     public TerrainResponse creer(TerrainRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         if (terrainRepository.existsByNumeroParcelle(request.getNumeroParcelle())) {
             throw new BusinessException("Un terrain avec le numéro de parcelle '" + request.getNumeroParcelle() + "' existe déjà.");
         }
@@ -49,6 +66,7 @@ public class TerrainServiceImpl implements ITerrainService {
                 .typeTerrain(request.getTypeTerrain())
                 .statutJuridique(request.getStatutJuridique())
                 .observation(request.getObservation())
+                .position(versPoint(request.getLatitude(), request.getLongitude()))
                 .proprietaire(proprietaire)
                 .build();
         Terrain saved = terrainRepository.save(terrain);
@@ -61,7 +79,7 @@ public class TerrainServiceImpl implements ITerrainService {
 
     @Override
     public TerrainResponse modifier(Long id, TerrainUpdateRequest request) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Terrain terrain = terrainRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Terrain", id));
         String ancienNumero = terrain.getNumeroParcelle();
@@ -75,6 +93,7 @@ public class TerrainServiceImpl implements ITerrainService {
         terrain.setTypeTerrain(request.getTypeTerrain());
         terrain.setStatutJuridique(request.getStatutJuridique());
         terrain.setObservation(request.getObservation());
+        terrain.setPosition(versPoint(request.getLatitude(), request.getLongitude()));
         Terrain saved = terrainRepository.save(terrain);
         String description = "Terrain modifié : id " + saved.getIdTerrain() + ", parcelle " + saved.getNumeroParcelle();
         if (!ancienNumero.equals(saved.getNumeroParcelle())) {
@@ -87,6 +106,7 @@ public class TerrainServiceImpl implements ITerrainService {
     @Override
     @Transactional(readOnly = true)
     public TerrainResponse trouverParId(Long id) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return toResponse(terrainRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Terrain", id)));
     }
@@ -94,6 +114,7 @@ public class TerrainServiceImpl implements ITerrainService {
     @Override
     @Transactional(readOnly = true)
     public TerrainResponse trouverParNumeroParcelle(String numeroParcelle) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return toResponse(terrainRepository.findByNumeroParcelle(numeroParcelle)
                 .orElseThrow(() -> new ResourceNotFoundException("Terrain avec la parcelle " + numeroParcelle + " introuvable.")));
     }
@@ -101,19 +122,21 @@ public class TerrainServiceImpl implements ITerrainService {
     @Override
     @Transactional(readOnly = true)
     public List<TerrainResponse> listerTous() {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return terrainRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<TerrainResponse> listerParProprietaire(Long idProprietaire) {
+        utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         return terrainRepository.findByProprietaireIdProprietaire(idProprietaire)
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @Override
     public void supprimer(Long id) {
-        Utilisateur courant = utilisateurCourantService.exiger();
+        Utilisateur courant = utilisateurCourantService.exigerRole(Roles.AGENT_COMMUNAL);
         Terrain terrain = terrainRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Terrain", id));
         if (transactionRepository.existsByTerrainIdTerrain(id) || documentRepository.existsByTerrainIdTerrain(id)) {
@@ -135,6 +158,10 @@ public class TerrainServiceImpl implements ITerrainService {
         r.setStatutJuridique(t.getStatutJuridique());
         r.setDateEnregistrement(t.getDateEnregistrement());
         r.setObservation(t.getObservation());
+        if (t.getPosition() != null) {
+            r.setLatitude(t.getPosition().getY());
+            r.setLongitude(t.getPosition().getX());
+        }
         if (t.getProprietaire() != null) {
             r.setIdProprietaire(t.getProprietaire().getIdProprietaire());
             r.setNomProprietaire(t.getProprietaire().getNom());

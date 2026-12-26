@@ -8,9 +8,7 @@
 export const BACKEND_URL = 'http://localhost:8080';
 export const API_URL = '/api';
 
-/** En-tête temporaire attendu par le backend (ce n'est PAS un jeton JWT). */
-export const ENTETE_UTILISATEUR = 'X-Utilisateur-Id';
-
-/** Nom du rôle administrateur (app.securite.role-administrateur côté backend). */
+/** Valeurs exactes de Role.nomRole côté backend (table roles). */
 export const ROLE_ADMINISTRATEUR = 'ADMINISTRATEUR';
-
+export const ROLE_AGENT_COMMUNAL = 'AGENT_COMMUNAL';
+export const ROLE_RESPONSABLE = 'RESPONSABLE';

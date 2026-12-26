@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Positive;
 import lombok.Data;
 import sn.louga.gestionterrains.enums.StatutJuridique;
 import sn.louga.gestionterrains.enums.TypeTerrain;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 
 /**
  * Modification ordinaire d'un terrain. Le propriétaire n'est volontairement pas modifiable ici :
@@ -30,5 +32,12 @@ public class TerrainUpdateRequest {
     private StatutJuridique statutJuridique;
 
     private String observation;
+    @DecimalMin(value = "-90.0", message = "La latitude doit être comprise entre -90 et 90")
+    @DecimalMax(value = "90.0", message = "La latitude doit être comprise entre -90 et 90")
+    private Double latitude;
+
+    @DecimalMin(value = "-180.0", message = "La longitude doit être comprise entre -180 et 180")
+    @DecimalMax(value = "180.0", message = "La longitude doit être comprise entre -180 et 180")
+    private Double longitude;
 }
 

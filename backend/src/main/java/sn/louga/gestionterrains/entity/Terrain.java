@@ -7,6 +7,7 @@ import sn.louga.gestionterrains.enums.TypeTerrain;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.locationtech.jts.geom.Point;
 
 @Entity
 @Table(name = "terrains")
@@ -29,6 +30,8 @@ public class Terrain {
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String localisation;
+    @Column(columnDefinition = "geometry(Point,4326)")
+    private Point position;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

@@ -18,6 +18,7 @@ import sn.louga.gestionterrains.exception.NonAuthentifieException;
 import sn.louga.gestionterrains.repository.JournalActiviteRepository;
 import sn.louga.gestionterrains.repository.RoleRepository;
 import sn.louga.gestionterrains.repository.UtilisateurRepository;
+import sn.louga.gestionterrains.security.JwtService;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
 import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 
@@ -45,11 +46,12 @@ class UtilisateurServiceImplTest {
     UtilisateurServiceImpl service;
 
     Utilisateur admin;
-
+    @Mock
+    JwtService jwtService;
     @BeforeEach
     void init() {
         service = new UtilisateurServiceImpl(utilisateurRepository, roleRepository, journalRepository,
-                encoder, utilisateurCourantService, journalService);
+                encoder, utilisateurCourantService, journalService, jwtService);
         admin = Utilisateur.builder().idUtilisateur(10L).email("admin@louga.sn")
                 .role(Role.builder().idRole(1L).nomRole("ADMINISTRATEUR").build()).build();
     }

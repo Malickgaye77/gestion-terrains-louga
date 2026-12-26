@@ -17,4 +17,5 @@ public class DocumentResponse {
     private String numeroParcelle;
     private Long idProprietaire;
     private String nomProprietaire;
+    private String prenomProprietaire;
 }

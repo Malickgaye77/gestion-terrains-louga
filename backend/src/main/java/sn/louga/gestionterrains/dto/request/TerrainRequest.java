@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Positive;
 import lombok.Data;
 import sn.louga.gestionterrains.enums.StatutJuridique;
 import sn.louga.gestionterrains.enums.TypeTerrain;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 
 @Data
 public class TerrainRequest {
@@ -29,4 +31,13 @@ public class TerrainRequest {
 
     @NotNull(message = "Le propriétaire est obligatoire")
     private Long idProprietaire;
+
+    @DecimalMin(value = "-90.0", message = "La latitude doit être comprise entre -90 et 90")
+    @DecimalMax(value = "90.0", message = "La latitude doit être comprise entre -90 et 90")
+    private Double latitude;
+
+    @DecimalMin(value = "-180.0", message = "La longitude doit être comprise entre -180 et 180")
+    @DecimalMax(value = "180.0", message = "La longitude doit être comprise entre -180 et 180")
+    private Double longitude;
 }
+

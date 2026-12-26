@@ -15,6 +15,7 @@ public class TransactionResponse {
     private String observation;
     private Long idProprietaire;
     private String nomProprietaire;
+    private String prenomProprietaire;
     private Long idTerrain;
     private String numeroParcelle;
 }

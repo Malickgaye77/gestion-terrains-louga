@@ -1,15 +1,15 @@
 
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DocumentService } from '../../core/services/document.service';
 import { TerrainService } from '../../core/services/terrain.service';
-import { ProprietaireService } from '../../core/services/proprietaire.service';
 import {
   Document as DocumentModele,
   DocumentRequest,
-  Proprietaire,
   Terrain,
+  TYPE_DOCUMENT_PROPOSE,
   TYPES_DOCUMENT,
   TypeDocument
 } from '../../shared/models/models';
@@ -65,7 +65,7 @@ import {
                   <td>{{ doc.nomDocument }}</td>
                   <td>{{ libelleType(doc.typeDocument) }}</td>
                   <td>{{ doc.numeroParcelle || '—' }}</td>
-                  <td>{{ doc.nomProprietaire || '—' }}</td>
+                  <td>{{ nomCompletProprietaire(doc) || '—' }}</td>
                   <td>{{ doc.dateAjout | date:'dd/MM/yyyy' }}</td>
                   <td>{{ doc.description || '—' }}</td>
                   <td class="actions">
@@ -105,12 +105,15 @@ import {
 
               <div class="champ">
                 <label>Type de document *</label>
-                <select formControlName="typeDocument">
+                <select formControlName="typeDocument" (change)="typePropose.set(false)">
                   <option value="">Choisir un type</option>
                   @for (type of typesDocument; track type.value) {
                     <option [value]="type.value">{{ type.label }}</option>
                   }
                 </select>
+                @if (typePropose()) {
+                  <span class="aide">Type proposé d'après le statut juridique du terrain. Vous pouvez le modifier.</span>
+                }
               </div>
 
               <div class="champ">
@@ -119,7 +122,7 @@ import {
                   <option value="">Choisir une parcelle</option>
                   @for (terrain of terrains(); track terrain.idTerrain) {
                     <option [value]="terrain.idTerrain">
-                      {{ terrain.numeroParcelle }} - {{ terrain.localisation }}
+                      {{ libelleTerrain(terrain) }}
                     </option>
                   }
                 </select>
@@ -127,14 +130,15 @@ import {
 
               <div class="champ">
                 <label>Propriétaire *</label>
-                <select formControlName="idProprietaire">
-                  <option value="">Choisir un propriétaire</option>
-                  @for (proprietaire of proprietaires(); track proprietaire.idProprietaire) {
-                    <option [value]="proprietaire.idProprietaire">
-                      {{ proprietaire.prenom }} {{ proprietaire.nom }}
-                    </option>
-                  }
-                </select>
+                <input
+                  type="text"
+                  disabled
+                  [value]="nomProprietaireSelectionne()"
+                  placeholder="—"
+                />
+                @if (!terrainSelectionne()) {
+                  <span class="aide">Sélectionnez d'abord un terrain</span>
+                }
               </div>
 
               <div class="champ">
@@ -176,7 +180,7 @@ import {
           <p><strong>Nom :</strong> {{ documentSelectionne()!.nomDocument }}</p>
           <p><strong>Type :</strong> {{ libelleType(documentSelectionne()!.typeDocument) }}</p>
           <p><strong>Parcelle :</strong> {{ documentSelectionne()!.numeroParcelle || '—' }}</p>
-          <p><strong>Propriétaire :</strong> {{ documentSelectionne()!.nomProprietaire || '—' }}</p>
+          <p><strong>Propriétaire :</strong> {{ nomCompletProprietaire(documentSelectionne()) || '—' }}</p>
           <p><strong>Chemin :</strong> {{ documentSelectionne()!.cheminFichier || 'Non renseigné' }}</p>
           <p><strong>Description :</strong> {{ documentSelectionne()!.description || 'Aucune description' }}</p>
           <p><strong>Date d'ajout :</strong> {{ documentSelectionne()!.dateAjout | date:'dd/MM/yyyy à HH:mm' }}</p>
@@ -241,12 +245,12 @@ import {
 export class DocumentsComponent implements OnInit {
   private readonly documentService = inject(DocumentService);
   private readonly terrainService = inject(TerrainService);
-  private readonly proprietaireService = inject(ProprietaireService);
   private readonly fb = inject(FormBuilder);
 
   documents = signal<DocumentModele[]>([]);
   terrains = signal<Terrain[]>([]);
-  proprietaires = signal<Proprietaire[]>([]);
+  terrainSelectionne = signal<Terrain | null>(null);
+  typePropose = signal(false);
   recherche = signal('');
   chargement = signal(false);
   enregistrement = signal(false);
@@ -257,11 +261,15 @@ export class DocumentsComponent implements OnInit {
 
   readonly typesDocument = TYPES_DOCUMENT;
 
+  readonly nomProprietaireSelectionne = computed(() =>
+    this.nomCompletProprietaire(this.terrainSelectionne())
+  );
+
   documentsFiltres = computed(() => {
     const terme = this.recherche().trim().toLowerCase();
 
     return this.documents().filter(doc =>
-      `${doc.nomDocument} ${doc.typeDocument} ${doc.numeroParcelle ?? ''} ${doc.nomProprietaire ?? ''}`
+      `${doc.nomDocument} ${doc.typeDocument} ${doc.numeroParcelle ?? ''} ${doc.prenomProprietaire ?? ''} ${doc.nomProprietaire ?? ''}`
         .toLowerCase()
         .includes(terme)
     );
@@ -271,10 +279,16 @@ export class DocumentsComponent implements OnInit {
     nomDocument: ['', Validators.required],
     typeDocument: ['', Validators.required],
     idTerrain: ['', Validators.required],
-    idProprietaire: ['', Validators.required],
+    idProprietaire: [{ value: '', disabled: true }, Validators.required],
     cheminFichier: [''],
     description: ['']
   });
+
+  constructor() {
+    this.formulaire.controls.idTerrain.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(id => this.appliquerTerrain(id));
+  }
 
   ngOnInit(): void {
     this.chargerDocuments();
@@ -298,18 +312,55 @@ export class DocumentsComponent implements OnInit {
 
   ouvrirFormulaire(): void {
     this.erreurFormulaire.set('');
-    this.formulaire.reset();
+    this.terrainSelectionne.set(null);
+    this.typePropose.set(false);
+    this.formulaire.reset(
+      {
+        nomDocument: '',
+        typeDocument: '',
+        idTerrain: '',
+        idProprietaire: '',
+        cheminFichier: '',
+        description: ''
+      },
+      { emitEvent: false }
+    );
     this.formulaireVisible.set(true);
 
     this.terrainService.lister().subscribe({
       next: donnees => this.terrains.set(donnees),
       error: () => this.erreurFormulaire.set('Impossible de charger les terrains.')
     });
+  }
 
-    this.proprietaireService.lister().subscribe({
-      next: donnees => this.proprietaires.set(donnees),
-      error: () => this.erreurFormulaire.set('Impossible de charger les propriétaires.')
-    });
+  private appliquerTerrain(id: string | null): void {
+    const terrain = id
+      ? this.terrains().find(t => String(t.idTerrain) === String(id)) ?? null
+      : null;
+
+    this.terrainSelectionne.set(terrain);
+    this.formulaire.controls.idProprietaire.setValue(
+      terrain?.idProprietaire != null ? String(terrain.idProprietaire) : ''
+    );
+
+    const typeCtrl = this.formulaire.controls.typeDocument;
+    if (typeCtrl.pristine) {
+      const propose = terrain ? TYPE_DOCUMENT_PROPOSE[terrain.statutJuridique] : undefined;
+      typeCtrl.setValue(propose ?? '', { emitEvent: false });
+      this.typePropose.set(Boolean(propose));
+    } else {
+      this.typePropose.set(false);
+    }
+  }
+
+  libelleTerrain(t: Terrain): string {
+    const prop = this.nomCompletProprietaire(t);
+    return prop ? `${t.numeroParcelle} · ${prop}` : t.numeroParcelle;
+  }
+
+  nomCompletProprietaire(item: { prenomProprietaire: string | null; nomProprietaire: string | null } | null): string {
+    if (!item) return '';
+    return `${item.prenomProprietaire ?? ''} ${item.nomProprietaire ?? ''}`.trim();
   }
 
   fermerFormulaire(): void {
@@ -323,6 +374,10 @@ export class DocumentsComponent implements OnInit {
     }
 
     const valeurs = this.formulaire.getRawValue();
+    if (!valeurs.idProprietaire) {
+      this.erreurFormulaire.set('Le terrain sélectionné ne possède pas de propriétaire.');
+      return;
+    }
 
     const demande: DocumentRequest = {
       nomDocument: valeurs.nomDocument!.trim(),

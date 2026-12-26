@@ -10,6 +10,7 @@ import sn.louga.gestionterrains.exception.ResourceNotFoundException;
 import sn.louga.gestionterrains.repository.JournalActiviteRepository;
 import sn.louga.gestionterrains.repository.UtilisateurRepository;
 import sn.louga.gestionterrains.service.interfaces.IJournalActiviteService;
+import sn.louga.gestionterrains.service.interfaces.IUtilisateurCourantService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,7 +23,9 @@ public class JournalActiviteServiceImpl implements IJournalActiviteService {
 
     private final JournalActiviteRepository journalRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final IUtilisateurCourantService utilisateurCourantService;
 
+    /** Appelée en interne par les autres services : aucun contrôle de rôle ici. */
     @Override
     public JournalActiviteResponse enregistrer(String action, String description, Long idUtilisateur) {
         Utilisateur utilisateur = utilisateurRepository.findById(idUtilisateur)
@@ -39,6 +42,7 @@ public class JournalActiviteServiceImpl implements IJournalActiviteService {
     @Override
     @Transactional(readOnly = true)
     public List<JournalActiviteResponse> listerTous() {
+        utilisateurCourantService.exigerAdministrateur();
         return journalRepository.findAllByOrderByDateHeureDesc()
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
@@ -46,6 +50,7 @@ public class JournalActiviteServiceImpl implements IJournalActiviteService {
     @Override
     @Transactional(readOnly = true)
     public List<JournalActiviteResponse> listerParUtilisateur(Long idUtilisateur) {
+        utilisateurCourantService.exigerAdministrateur();
         return journalRepository.findByUtilisateurIdUtilisateur(idUtilisateur)
                 .stream().map(this::toResponse).collect(Collectors.toList());
     }
